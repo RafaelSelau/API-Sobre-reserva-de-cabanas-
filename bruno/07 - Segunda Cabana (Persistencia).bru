@@ -1,0 +1,25 @@
+meta {
+  name: 07 - Segunda Cabana (Persistencia)
+  type: http
+  seq: 8
+}
+
+post {
+  url: {{baseUrl}}/api/cabanas
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "nome": "Cabana Lago Azul",
+    "localizacao": "Gramado, RS",
+    "precoPorNoite": 380.00,
+    "capacidadeHospedes": 3,
+    "disponivel": true
+  }
+}

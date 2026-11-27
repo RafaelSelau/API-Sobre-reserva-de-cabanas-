@@ -1,6 +1,12 @@
 # API de Reserva de Cabanas
 
-Sistema de gerenciamento de cabanas para hospedagem, com backend em ASP.NET Core, persistência via Entity Framework Core + SQLite e frontend integrado.
+Sistema de gerenciamento de cabanas para hospedagem, com backend em ASP.NET Core (.NET 10), persistência via Entity Framework Core + SQLite e frontend integrado servido pela mesma origem da API.
+
+---
+
+## Vídeo de demonstração — AS
+
+> 🎥 **Link do vídeo:** *(inserir aqui após a gravação)*
 
 ---
 
@@ -18,20 +24,20 @@ Sistema de gerenciamento de cabanas para hospedagem, com backend em ASP.NET Core
 
 ## Objetivo do Projeto
 
-API REST para cadastro, listagem, edição e exclusão de cabanas disponíveis para hospedagem. O projeto evoluiu da AP1 (lista em memória) para a AP2 (persistência real com SQLite via Entity Framework Core), com frontend integrado servido pela mesma origem da API.
+API REST para cadastro, listagem, edição e exclusão de cabanas disponíveis para hospedagem. O projeto evoluiu da AP1 (lista em memória) para a AP2 (persistência real com SQLite via Entity Framework Core), com frontend integrado e, agora na AS, com organização de código por responsabilidade (Models, Dtos, Data).
 
 ---
 
 ## Tecnologias Utilizadas
 
-| Tecnologia                         | Finalidade                              |
-|------------------------------------|-----------------------------------------|
-| C# / .NET 10                       | Linguagem e plataforma                  |
-| ASP.NET Core — Minimal API         | Backend e roteamento HTTP               |
-| Entity Framework Core 9            | ORM e acesso ao banco de dados          |
-| SQLite                             | Banco de dados relacional local         |
-| HTML + CSS + JavaScript (Vanilla)  | Interface web (frontend)                |
-| Bruno / Postman                    | Testes de API                           |
+| Tecnologia                        | Finalidade                             |
+|-----------------------------------|----------------------------------------|
+| C# / .NET 10                      | Linguagem e plataforma                 |
+| ASP.NET Core — Minimal API        | Backend e roteamento HTTP              |
+| Entity Framework Core 9           | ORM e acesso ao banco de dados         |
+| SQLite                            | Banco de dados relacional local        |
+| HTML + CSS + JavaScript (Vanilla) | Interface web (frontend)               |
+| Bruno / Postman                   | Testes de API                          |
 
 ---
 
@@ -48,33 +54,49 @@ API REST para cadastro, listagem, edição e exclusão de cabanas disponíveis p
 ```
 API Sobre reserva de cabanas/
 ├── Models/
-│   └── Cabana.cs             # Entidade principal
+│   └── Cabana.cs             # Entidade principal (Id, Nome, Localizacao, PrecoPorNoite, CapacidadeHospedes, Disponivel)
+├── Dtos/
+│   └── CabanaInputDto.cs     # DTO de entrada para POST e PUT (sem o Id)
 ├── Data/
-│   └── AppDbContext.cs       # DbContext do EF Core
-├── Migrations/               # Migrations versionadas
+│   └── AppDbContext.cs       # DbContext do EF Core — mapeamento da tabela Cabanas
+├── Migrations/               # Migrations geradas automaticamente pelo EF Core
 ├── wwwroot/
-│   └── index.html            # Frontend integrado
+│   └── index.html            # Frontend integrado (HTML + CSS + JS)
 ├── Properties/
 │   └── launchSettings.json   # Porta 5050
-├── bruno/                    # Collection do Bruno
+├── bruno/                    # Collection do Bruno (00 a 07)
+│   ├── environments/
+│   │   └── Local.bru         # Ambiente local (baseUrl = http://localhost:5050)
+│   └── *.bru                 # Requisições individuais
 ├── Collection/
 │   └── ApiCabanas.postman_collection.json
-├── Program.cs                # Configuração e rotas
-├── ApiCabanas.csproj
-├── appsettings.json
+├── Program.cs                # Inicialização, registro do EF Core, middleware e todos os endpoints
+├── ApiCabanas.csproj         # Definição do projeto e pacotes NuGet
+├── appsettings.json          # Connection string do SQLite
 ├── .gitignore
 └── README.md
 ```
 
+### Responsabilidades de cada camada
+
+| Arquivo/Pasta         | Responsabilidade                                                                    |
+|-----------------------|-------------------------------------------------------------------------------------|
+| `Models/Cabana.cs`    | Define a entidade `Cabana` com suas propriedades. É a representação da tabela no banco. |
+| `Dtos/CabanaInputDto.cs` | DTO de entrada para criação e atualização. Não inclui o `Id` (gerado pelo banco). |
+| `Data/AppDbContext.cs` | Configura o DbContext do Entity Framework Core, mapeia `Cabanas` e define restrições. |
+| `Migrations/`         | Versionamento do schema do banco. Permite recriar o banco do zero com `dotnet ef database update`. |
+| `Program.cs`          | Ponto de entrada da aplicação: registra serviços, configura middleware, aplica migrations e define todos os endpoints do CRUD. |
+| `wwwroot/index.html`  | Interface web servida estaticamente pela mesma origem da API. |
+
 ---
 
-## Como Executar o Projeto
+## Instalação e Execução
 
 ### 1. Clonar o repositório
 
 ```bash
-git clone <url-do-repositorio>
-cd "API Sobre reserva de cabanas"
+git clone https://github.com/RafaelSelau/API-Sobre-reserva-de-cabanas-.git
+cd "API-Sobre-reserva-de-cabanas-"
 ```
 
 ### 2. Restaurar os pacotes
@@ -89,13 +111,18 @@ dotnet restore
 dotnet tool install --global dotnet-ef
 ```
 
-### 4. Criar o banco de dados SQLite
+### 4. Preparar o banco de dados SQLite
+
+O banco é criado **automaticamente** ao iniciar a aplicação (`db.Database.Migrate()` em `Program.cs`).
+
+Caso queira criar manualmente antes de executar:
 
 ```bash
 dotnet ef database update
 ```
 
 > O arquivo `cabanas.db` será criado na raiz do projeto com a tabela `Cabanas` pronta.
+> O banco **não é versionado** (está no `.gitignore`), mas as **Migrations estão versionadas** em `Migrations/`.
 
 ### 5. Executar a aplicação
 
@@ -103,35 +130,36 @@ dotnet ef database update
 dotnet run
 ```
 
-### 6. Acessar a interface
+### 6. Acessar
 
-Abra o navegador em: **http://localhost:5050**
-
-A API também estará acessível em: **http://localhost:5050/api/cabanas**
+- **Frontend (interface web):** http://localhost:5050
+- **API REST:** http://localhost:5050/api/cabanas
 
 ---
 
 ## Endpoints da API
 
-| Método   | Rota                   | Descrição                          | Código HTTP      |
-|----------|------------------------|------------------------------------|------------------|
-| `GET`    | `/`                    | Verifica se a API está no ar       | 200 OK           |
-| `GET`    | `/api/cabanas`         | Lista todas as cabanas             | 200 OK           |
-| `GET`    | `/api/cabanas/{id}`    | Busca uma cabana por ID            | 200 / 404        |
-| `POST`   | `/api/cabanas`         | Cadastra uma nova cabana           | 201 Created      |
-| `PUT`    | `/api/cabanas/{id}`    | Atualiza uma cabana existente      | 200 / 404        |
-| `DELETE` | `/api/cabanas/{id}`    | Remove uma cabana                  | 204 / 404        |
+| Método   | Rota                | Descrição                        | Código HTTP     |
+|----------|---------------------|----------------------------------|-----------------|
+| `GET`    | `/`                 | Verifica se a API está no ar     | 200 OK          |
+| `GET`    | `/api/cabanas`      | Lista todas as cabanas           | 200 OK          |
+| `GET`    | `/api/cabanas/{id}` | Busca uma cabana por ID          | 200 OK / 404    |
+| `POST`   | `/api/cabanas`      | Cadastra uma nova cabana         | 201 Created     |
+| `PUT`    | `/api/cabanas/{id}` | Atualiza uma cabana existente    | 200 OK / 404    |
+| `DELETE` | `/api/cabanas/{id}` | Remove uma cabana                | 204 No Content / 404 |
 
 ---
 
-## Exemplos de Uso
+## Exemplos de JSON
 
 ### POST — Cadastrar cabana
 
 ```http
 POST http://localhost:5050/api/cabanas
 Content-Type: application/json
+```
 
+```json
 {
   "nome": "Cabana Vista da Serra",
   "localizacao": "Campos do Jordão, SP",
@@ -141,7 +169,7 @@ Content-Type: application/json
 }
 ```
 
-**Resposta:** `201 Created`
+**Resposta `201 Created`:**
 
 ```json
 {
@@ -156,13 +184,13 @@ Content-Type: application/json
 
 ---
 
-### GET — Listar todas as cabanas
+### GET — Listar todas
 
 ```http
 GET http://localhost:5050/api/cabanas
 ```
 
-**Resposta:** `200 OK` — array de cabanas.
+Retorna `200 OK` com array de cabanas.
 
 ---
 
@@ -172,16 +200,18 @@ GET http://localhost:5050/api/cabanas
 GET http://localhost:5050/api/cabanas/1
 ```
 
-**Resposta:** `200 OK` ou `404 Not Found`.
+Retorna `200 OK` ou `404 Not Found` com `{ "mensagem": "Cabana com ID 1 não encontrada." }`.
 
 ---
 
-### PUT — Atualizar cabana
+### PUT — Atualizar
 
 ```http
 PUT http://localhost:5050/api/cabanas/1
 Content-Type: application/json
+```
 
+```json
 {
   "nome": "Cabana Vista da Serra Premium",
   "localizacao": "Campos do Jordão, SP",
@@ -191,51 +221,66 @@ Content-Type: application/json
 }
 ```
 
-**Resposta:** `200 OK` ou `404 Not Found`.
+Retorna `200 OK` com os dados atualizados ou `404 Not Found`.
 
 ---
 
-### DELETE — Remover cabana
+### DELETE — Remover
 
 ```http
 DELETE http://localhost:5050/api/cabanas/1
 ```
 
-**Resposta:** `204 No Content` ou `404 Not Found`.
+Retorna `204 No Content` ou `404 Not Found`.
 
 ---
 
-## Testes — Bruno e Postman
+## Testes — Collection do Bruno
 
-### Bruno (recomendado)
+A pasta `bruno/` contém a collection completa com 8 requisições prontas:
 
-A pasta `bruno/` contém a collection completa:
+| #  | Arquivo                                  | Método   | Rota                        |
+|----|------------------------------------------|----------|-----------------------------|
+| 00 | `00 - API no ar.bru`                     | GET      | `/`                         |
+| 01 | `01 - Listar.bru`                        | GET      | `/api/cabanas`              |
+| 02 | `02 - Buscar por id.bru`                 | GET      | `/api/cabanas/1`            |
+| 03 | `03 - Cadastrar.bru`                     | POST     | `/api/cabanas`              |
+| 04 | `04 - Atualizar.bru`                     | PUT      | `/api/cabanas/3`            |
+| 05 | `05 - Remover.bru`                       | DELETE   | `/api/cabanas/3`            |
+| 06 | `06 - Confirmar remocao.bru`             | GET      | `/api/cabanas/3` (→ 404)    |
+| 07 | `07 - Segunda Cabana (Persistencia).bru` | POST     | `/api/cabanas`              |
+
+### Como executar no Bruno (interface gráfica)
 
 1. Abra o **Bruno**
-2. Clique em **Open Collection**
-3. Selecione a pasta `bruno/` deste projeto
-4. Ative o ambiente `Local` (usa `http://localhost:5050`)
-5. Execute as requisições na ordem (00 a 06)
+2. Clique em **Open Collection** e selecione a pasta `bruno/` deste projeto
+3. Ative o ambiente **Local** (já configurado com `baseUrl = http://localhost:5050`)
+4. Execute as requisições na ordem de 00 a 07
+5. Anote o `id` retornado pelo 07 para o teste de persistência
 
-**Requisições incluídas:**
+### Como executar via CLI do Bruno
 
-| #  | Nome                   | Método   |
-|----|------------------------|----------|
-| 00 | API no ar              | GET      |
-| 01 | Listar                 | GET      |
-| 02 | Buscar por id          | GET      |
-| 03 | Cadastrar              | POST     |
-| 04 | Atualizar              | PUT      |
-| 05 | Remover                | DELETE   |
-| 06 | Confirmar remoção (404)| GET      |
+```bash
+# Instalar o Bruno CLI (se ainda não instalado)
+npm install -g @usebruno/cli
 
-### Postman
+# Executar toda a collection com o ambiente Local
+cd "API Sobre reserva de cabanas"
+bru run bruno/ --env Local
+```
 
-1. Abra o **Postman**
-2. Clique em **Import**
-3. Selecione `Collection/ApiCabanas.postman_collection.json`
-4. A variável `baseUrl` já está configurada para `http://localhost:5050`
-5. Execute as requisições em ordem
+---
+
+## Teste de Persistência
+
+Para demonstrar que os dados persistem após reiniciar a API:
+
+1. Com a API rodando, execute a requisição `07 - Segunda Cabana (Persistencia)` no Bruno
+2. Anote o `id` retornado (ex: `2`)
+3. Pare a API com `Ctrl+C`
+4. Reinicie com `dotnet run`
+5. Execute `GET /api/cabanas/{id}` com o ID anotado
+6. Os dados estarão disponíveis — confirmando persistência via SQLite
 
 ---
 
@@ -244,8 +289,8 @@ A pasta `bruno/` contém a collection completa:
 - Os dados são armazenados no arquivo **`cabanas.db`** (SQLite) na raiz do projeto.
 - O banco é criado automaticamente na inicialização (`db.Database.Migrate()`).
 - Os registros **persistem entre reinicializações** da aplicação.
-- O arquivo `cabanas.db` está no `.gitignore` e **não é versionado** — cada desenvolvedor cria o seu banco localmente.
-- As **migrations** estão versionadas na pasta `Migrations/` e garantem que qualquer pessoa consiga recriar o banco com `dotnet ef database update`.
+- O arquivo `cabanas.db` está no `.gitignore` e **não é versionado**.
+- As **Migrations** estão versionadas em `Migrations/` e permitem recriar o banco com `dotnet ef database update`.
 
 ---
 
@@ -258,7 +303,7 @@ dotnet restore
 # Compilar
 dotnet build
 
-# Criar banco de dados (migrations)
+# Criar banco de dados (via migrations)
 dotnet ef database update
 
 # Executar a aplicação
@@ -266,20 +311,39 @@ dotnet run
 
 # Adicionar nova migration (somente se alterar o Model)
 dotnet ef migrations add NomeDaMigration
+
+# Executar testes Bruno via CLI
+bru run bruno/ --env Local
 ```
 
 ---
 
-## Roteiro do Vídeo — AP2
+## Vídeo de demonstração — AS
 
-1. **Repositório:** Mostre o repositório da AP1 e explique as mudanças para a AP2.
-2. **Estrutura:** Mostre as pastas `Models/`, `Data/`, `Migrations/`, `wwwroot/`, `bruno/` e `Collection/`.
-3. **Iniciar:** Execute `dotnet run` no terminal e abra `http://localhost:5050` no navegador.
-4. **Código:** Explique brevemente `Cabana.cs` (Model), `AppDbContext.cs` (DbContext), `appsettings.json` (connection string SQLite) e as rotas em `Program.cs`.
-5. **Bruno/Postman:** Execute POST → GET da coleção → GET por ID → PUT → DELETE, mostrando os códigos HTTP retornados.
-6. **404:** Consulte o ID que foi excluído e demonstre o retorno `404 Not Found`.
-7. **Frontend:** Cadastre, liste, edite e exclua uma cabana pela interface do navegador.
-8. **Confirmação via API:** Depois de criar um registro pelo frontend, confirme no Bruno/Postman que aparece no GET.
-9. **Reinicialização:** Pare a API (`Ctrl+C`), reinicie com `dotnet run` e mostre que os registros anteriores ainda estão disponíveis.
-10. **Vídeo link:** Após gravar, atualize este README com o link público.
-11. **Commit final:** Revise com `git status`, adicione com `git add .` e envie com `git commit -m "AP2: EF Core + SQLite + frontend integrado"` e `git push`.
+### Roteiro sugerido para gravação
+
+1. **Repositório GitHub:** Mostre que é o mesmo repositório da AP1/AP2, agora com o commit da AS.
+2. **Estrutura:** Mostre as pastas `Models/`, `Dtos/`, `Data/`, `Migrations/`, `wwwroot/`, `bruno/`.
+3. **Código:** Explique brevemente cada camada:
+   - `Cabana.cs` → entidade
+   - `CabanaInputDto.cs` → DTO de entrada
+   - `AppDbContext.cs` → DbContext
+   - `Program.cs` → endpoints e configurações
+4. **Iniciar API:** Execute `dotnet run` no terminal. Mostre a porta 5050 e que o banco foi aplicado.
+5. **Bruno — CRUD completo:**
+   - `00` → GET `/` → 200 OK
+   - `01` → GET `/api/cabanas` → 200 OK (lista)
+   - `03` → POST → 201 Created (anote o ID)
+   - `02` → GET `/api/cabanas/{id}` → 200 OK
+   - `04` → PUT → 200 OK
+   - `05` → DELETE → 204 No Content
+   - `06` → GET → 404 Not Found
+   - `07` → POST segunda cabana → 201 Created (anote o ID)
+6. **Persistência:**
+   - Pare a API com `Ctrl+C`
+   - Reinicie com `dotnet run`
+   - Execute GET com o ID da segunda cabana → 200 OK com os dados
+7. **Frontend:** Acesse `http://localhost:5050` e demonstre cadastro/listagem/edição/exclusão pela interface.
+8. **Encerrar:** Revise o repositório GitHub no navegador, mostrando os commits e o README atualizado.
+
+> 🎥 Após gravar, insira o link público aqui na seção "Vídeo de demonstração — AS".

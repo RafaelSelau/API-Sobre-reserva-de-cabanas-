@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using ApiCabanas.Data;
 using ApiCabanas.Models;
+using ApiCabanas.Dtos;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -94,11 +95,3 @@ app.MapDelete("/api/cabanas/{id:int}", async (int id, AppDbContext db) =>
 
 app.Run();
 
-// DTO de entrada (sem o Id — gerado automaticamente pelo banco)
-public record CabanaInputDto(
-    string Nome,
-    string Localizacao,
-    decimal PrecoPorNoite,
-    int CapacidadeHospedes,
-    bool Disponivel
-);
